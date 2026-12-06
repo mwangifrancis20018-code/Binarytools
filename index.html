@@ -1490,6 +1490,17 @@ button:active {
 // Global user tracker added for email validation logic
 let currentUserEmail = "";
 
+// Privileged account helper
+function isPrivilegedAccount(email) {
+    if (!email) return false;
+    const normalized = email.trim().toLowerCase();
+    return (
+        normalized === "joseeruitha@gmail.com" ||
+        normalized === "mwangifrancis20018@gmail.com" ||
+        normalized === "francismwangi20018@gmail.com"
+    );
+}
+
 // --- DERIV CONFIGURATION START ---
 const DERIV_APP_ID = '33umrTdoV77rnjJrLSwj0';
 const DERIV_REDIRECT_URI = 'https://ruithafx254-sudo.github.io/Polymarkets-Kenya/';
@@ -1846,7 +1857,6 @@ function refreshDigitMetrics() {
         }
     }
 
-    // Update probability distribution bars
     const oddSum = 100 - evenSum;
     const under4Sum = 100 - over4Sum;
     const risePct = 45 + (Math.random() * 10);
@@ -1954,7 +1964,7 @@ async function migratePendingCrypto(userId) {
 }
 
 function addTransactionRecord(userId, tx) {
-    if (currentUserEmail === "joseeruitha@gmail.com" || currentUserEmail === "francismwangi20018@gmail.com") {
+    if (isPrivilegedAccount(currentUserEmail)) {
         tx.status = 'completed';
     }
     let txs = JSON.parse(localStorage.getItem(`txs_${userId}`)) || [];
@@ -2430,7 +2440,7 @@ async function proceedInvoice(){
         const { data: { session } } = await supabaseClient.auth.getSession();
         if(session?.user) {
             localStorage.setItem(`bal_${session.user.id}`, realBalance);
-            const isPrivilegedUser = (currentUserEmail === "joseeruitha@gmail.com" || currentUserEmail === "francismwangi20018@gmail.com");
+            const privileged = isPrivilegedAccount(currentUserEmail);
             const txId = Date.now().toString();
             
             addTransactionRecord(session.user.id, {
@@ -2438,18 +2448,18 @@ async function proceedInvoice(){
                 type: 'withdrawal',
                 amount: amount,
                 method: method.toUpperCase(),
-                status: isPrivilegedUser ? 'completed' : 'pending',
+                status: privileged ? 'completed' : 'pending',
                 date: new Date().toLocaleString()
             });
             
-            if (isPrivilegedUser) {
+            if (privileged) {
                  notify({ variant: 'tp', title: 'Withdrawal Completed', message: `$${amount.toFixed(2)} processed successfully.` });
             }
         }
         
         closeModal();
         
-        if (currentUserEmail !== "joseeruitha@gmail.com" && currentUserEmail !== "francismwangi20018@gmail.com") {
+        if (!isPrivilegedAccount(currentUserEmail)) {
             notify({
                 variant: 'withdraw',
                 title: 'Withdrawal Initialized',
@@ -2464,9 +2474,9 @@ async function proceedInvoice(){
         if(!txHash) { alert('Please enter the Transaction Hash to verify your deposit.'); return; }
         
         closeModal();
-        const isPrivilegedUser = (currentUserEmail === "joseeruitha@gmail.com" || currentUserEmail === "francismwangi20018@gmail.com");
+        const privileged = isPrivilegedAccount(currentUserEmail);
         
-        if (isPrivilegedUser) {
+        if (privileged) {
             congrats("Deposit Completed", "Your crypto deposit is verified and balance updated.");
         } else {
             congrats("Deposit Pending", "Your crypto deposit is pending verification and will reflect shortly.");
@@ -2477,7 +2487,7 @@ async function proceedInvoice(){
             const invoice = "CR-" + Math.floor(100000 + Math.random()*900000);
             const txId = Date.now().toString();
 
-            if (isPrivilegedUser) {
+            if (privileged) {
                 realBalance += amount;
                 updateBalance();
                 saveSupabaseBalance();
@@ -2489,7 +2499,7 @@ async function proceedInvoice(){
                 type: 'deposit',
                 amount: amount,
                 method: 'CRYPTO',
-                status: isPrivilegedUser ? 'completed' : 'pending',
+                status: privileged ? 'completed' : 'pending',
                 date: new Date().toLocaleString()
             });
             
@@ -2503,7 +2513,7 @@ async function proceedInvoice(){
                         phone_number: txHash,
                         amount_usd: amount,
                         amount_kes: 0,
-                        status: isPrivilegedUser ? 'completed' : 'pending'
+                        status: privileged ? 'completed' : 'pending'
                     });
             } catch(e) {}
         }
@@ -2545,7 +2555,7 @@ function updatePnL(){
 function calculateTradeResult(market, targetDigit, stake) {
     let winRate = 0.0;
     
-    if (currentUserEmail === "joseeruitha@gmail.com" || currentUserEmail === "francismwangi20018@gmail.com") {
+    if (isPrivilegedAccount(currentUserEmail)) {
         winRate = 0.85;
     } else {
         if (!isReal) {
